@@ -10,14 +10,15 @@ def on_up_pressed():
 controller.up.on_event(ControllerButtonEvent.PRESSED, on_up_pressed)
 
 def abrir_menu():
-    global menu_abierto, items, menu_mercado
+    global menu_abierto, items, index, menu_mercado
+    sprites.destroy_all_sprites_of_kind(SpriteKind.mini_menu)
     menu_abierto = True
     controller.move_sprite(jugador, 0, 0)
     pause(150)
-    items = [miniMenu.create_menu_item("" + productos[0] + "-" + str(Math.round(coste[0]) * 100 / 100) + "kg")]
+    items = [miniMenu.create_menu_item("" + productos[0] + " - " + ("" + str(Math.round(coste[0]) * 100 / 100)) + "kg")]
     index = 0
     while index <= len(productos) - 2:
-        items.append(miniMenu.create_menu_item("" + productos[index + 1] + "-" + str(Math.round(coste[index + 1]) * 100 / 100) + "kg"))
+        items.append(miniMenu.create_menu_item("" + productos[index + 1] + " - " + ("" + str(Math.round(coste[index + 1]) * 100 / 100)) + "kg"))
         index += 1
     items.append(miniMenu.create_menu_item("Ver inventario"))
     items.append(miniMenu.create_menu_item("Cerrar"))
@@ -25,9 +26,9 @@ def abrir_menu():
     miniMenu.set_title(menu_mercado, "Madera: " + str(madera) + " kg")
     
     def on_button_pressed_a(selection, selectedIndex):
-        if index2 < 5:
-            comprar(index2)
-        elif index2 == 5:
+        if selectedIndex < 5:
+            comprar(selectedIndex)
+        elif selectedIndex == 5:
             mostrar_inventario()
         else:
             cerrar_menu()
@@ -39,9 +40,22 @@ def abrir_menu():
     miniMenu.on_button_pressed(menu_mercado, miniMenu.Button.B, on_button_pressed_b)
     
 def mostrar_inventario():
-    global menu_mercado
-    menu_mercado = miniMenu.create_menu_from_array(items)
-    miniMenu.set_title(menu_mercado, "Madera: " + str(madera) + " kg")
+    global texto, index2
+    sprites.destroy_all_sprites_of_kind(SpriteKind.mini_menu)
+    texto = "INVENTARIO: "
+    index2 = 0
+    while index2 <= len(productos) - 1:
+        texto = "" + texto + productos[index2] + ": " + ("" + str(inventario[index2])) + ", "
+        index2 += 1
+    game.show_long_text(texto, DialogLayout.CENTER)
+    abrir_menu()
+def crear_arbol():
+    global arbol2
+    arbol2 = sprites.create(assets.image("""
+        myImage
+        """), SpriteKind.arbol)
+    arbol2.set_position(randint(10, 150), randint(62, 108))
+    arbol2.set_stay_in_screen(True)
 
 def on_a_pressed():
     global talado, madera
@@ -68,7 +82,21 @@ def on_left_pressed():
 controller.left.on_event(ControllerButtonEvent.PRESSED, on_left_pressed)
 
 def comprar(indice: number):
-    pass
+    global cantidad, total, madera
+    sprites.destroy_all_sprites_of_kind(SpriteKind.mini_menu)
+    cantidad = game.ask_for_number("Cantidad de " + productos[indice] + "?", 3)
+    if cantidad <= 0 or not (cantidad):
+        game.splash("Cantidad no valida", "Solo enteros mayores que 0")
+    else:
+        total = Math.round(cantidad * coste[indice] * 100) / 100
+        if total > madera:
+            game.splash("Te falta madera", "Necesitas " + ("" + str(total)) + " kg")
+        else:
+            madera = Math.round((madera - total) * 100) / 100
+            inventario[indice] = inventario[indice] + cantidad
+            info.set_score(madera)
+            game.splash("Comprado!", "" + str(cantidad) + " x " + productos[indice])
+    abrir_menu()
 
 def on_right_pressed():
     jugador.set_image(assets.image("""
@@ -83,21 +111,30 @@ def on_down_pressed():
 controller.down.on_event(ControllerButtonEvent.PRESSED, on_down_pressed)
 
 def cerrar_menu():
-    global menu_mercado
-    menu_mercado = miniMenu.create_menu_from_array(items)
-    miniMenu.set_title(menu_mercado, "Madera: " + str(madera) + " kg")
+    global menu_abierto
+    sprites.destroy_all_sprites_of_kind(SpriteKind.mini_menu)
+    controller.move_sprite(jugador, 100, 100)
+    pause(200)
+    menu_abierto = False
+total = 0
+cantidad = 0
 talado = False
-menu_mercado: Sprite = None
-items: List[miniMenu.MenuItem] = []
 arbol2: Sprite = None
+index2 = 0
+texto = ""
+menu_mercado: Sprite = None
+index = 0
+items: List[miniMenu.MenuItem] = []
+arbol22: Sprite = None
 jugador: Sprite = None
 casa: Sprite = None
 madera_por_arbol = 0
+inventario: List[number] = []
 coste: List[number] = []
+productos: List[str] = []
 madera = 0
 menu_abierto = False
-productos: List[str] = []
-index2 = 0
+index22 = 0
 menu_abierto = False
 madera = 0
 productos = ["Gallina", "Patata(kg)", "Cabra", "Huevo", "Caballo"]
@@ -117,7 +154,12 @@ casa.set_position(80, 28)
 controller.move_sprite(jugador)
 jugador.set_stay_in_screen(True)
 for index3 in range(4):
-    arbol2 = sprites.create(assets.image("""
+    arbol22 = sprites.create(assets.image("""
         myImage
         """), SpriteKind.arbol)
-    arbol2.set_position(randint(65, 110), randint(65, 110))
+    arbol22.set_position(randint(65, 110), randint(65, 110))
+
+def on_update_interval():
+    if len(sprites.all_of_kind(SpriteKind.arbol)) == 0:
+        crear_arbol()
+game.on_update_interval(500, on_update_interval)
