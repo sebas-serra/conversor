@@ -10,23 +10,28 @@ function abrir_menu () {
     menu_abierto = true
     controller.moveSprite(jugador, 0, 0)
     pause(150)
-    items = [miniMenu.createMenuItem("" + productos[0] + " - " + ("" + Math.round(coste[0]) * 100 / 100) + "kg")]
+    pauseUntil(() => !(controller.A.isPressed()))
+    pause(150)
+    items = [miniMenu.createMenuItem("" + productos[0] + " - " + ("" + Math.round(coste[0] * 100) / 100) + " kg")]
     index = 0
     while (index <= productos.length - 2) {
-        items.push(miniMenu.createMenuItem("" + productos[index + 1] + " - " + ("" + Math.round(coste[index + 1]) * 100 / 100) + "kg"))
+        items.push(miniMenu.createMenuItem("" + productos[index + 1] + " - " + ("" + Math.round(coste[index + 1] * 100) / 100) + " kg"))
         index += 1
     }
     items.push(miniMenu.createMenuItem("Ver inventario"))
     items.push(miniMenu.createMenuItem("Cerrar"))
     menu_mercado = miniMenu.createMenuFromArray(items)
+    tiempo_apertura = game.runtime()
     miniMenu.setTitle(menu_mercado, "Madera: " + ("" + madera) + " kg")
     miniMenu.onButtonPressed(menu_mercado, miniMenu.Button.A, function (selection, selectedIndex) {
-        if (selectedIndex < 5) {
-            comprar(selectedIndex)
-        } else if (selectedIndex == 5) {
-            mostrar_inventario()
-        } else {
-            cerrar_menu()
+        if (game.runtime() - tiempo_apertura >= 400) {
+            if (selectedIndex < 5) {
+                comprar(selectedIndex)
+            } else if (selectedIndex == 5) {
+                mostrar_inventario()
+            } else {
+                cerrar_menu()
+            }
         }
     })
     miniMenu.onButtonPressed(menu_mercado, miniMenu.Button.B, function (selection2, selectedIndex2) {
@@ -109,6 +114,7 @@ let talado = false
 let arbol2: Sprite = null
 let index2 = 0
 let texto = ""
+let tiempo_apertura = 0
 let menu_mercado: Sprite = null
 let index = 0
 let items: miniMenu.MenuItem[] = []

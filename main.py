@@ -15,23 +15,31 @@ def abrir_menu():
     menu_abierto = True
     controller.move_sprite(jugador, 0, 0)
     pause(150)
-    items = [miniMenu.create_menu_item("" + productos[0] + " - " + ("" + str(Math.round(coste[0]) * 100 / 100)) + "kg")]
+    
+    def on_pause_until():
+        return not (controller.A.is_pressed())
+    pause_until(on_pause_until)
+    
+    pause(150)
+    items = [miniMenu.create_menu_item("" + productos[0] + " - " + ("" + str(Math.round(coste[0] * 100) / 100)) + " kg")]
     index = 0
     while index <= len(productos) - 2:
-        items.append(miniMenu.create_menu_item("" + productos[index + 1] + " - " + ("" + str(Math.round(coste[index + 1]) * 100 / 100)) + "kg"))
+        items.append(miniMenu.create_menu_item("" + productos[index + 1] + " - " + ("" + str(Math.round(coste[index + 1] * 100) / 100)) + " kg"))
         index += 1
     items.append(miniMenu.create_menu_item("Ver inventario"))
     items.append(miniMenu.create_menu_item("Cerrar"))
     menu_mercado = miniMenu.create_menu_from_array(items)
-    miniMenu.set_title(menu_mercado, "Madera: " + str(madera) + " kg")
+    tiempo_apertura = game.runtime()
+    miniMenu.set_title(menu_mercado, "Madera: " + ("" + str(madera)) + " kg")
     
     def on_button_pressed_a(selection, selectedIndex):
-        if selectedIndex < 5:
-            comprar(selectedIndex)
-        elif selectedIndex == 5:
-            mostrar_inventario()
-        else:
-            cerrar_menu()
+        if game.runtime() - tiempo_apertura >= 400:
+            if selectedIndex < 5:
+                comprar(selectedIndex)
+            elif selectedIndex == 5:
+                mostrar_inventario()
+            else:
+                cerrar_menu()
     miniMenu.on_button_pressed(menu_mercado, miniMenu.Button.A, on_button_pressed_a)
     
     
@@ -61,18 +69,18 @@ def on_a_pressed():
     global talado, madera
     if not (menu_abierto):
         talado = False
-    for value in sprites.all_of_kind(SpriteKind.arbol):
-        if jugador.overlaps_with(value) and talado == False:
-            sprites.destroy(value, effects.disintegrate, 300)
-            info.set_score(madera)
-            madera += madera_por_arbol
-            jugador.say_text("" + str(madera_por_arbol) + "kg", 800, False)
-            talado = True
-    if talado == False:
-        if jugador.overlaps_with(casa):
-            abrir_menu()
-        else:
-            jugador.say_text("Busca un arbol", 800, False)
+        for value in sprites.all_of_kind(SpriteKind.arbol):
+            if jugador.overlaps_with(value) and talado == False:
+                sprites.destroy(value, effects.disintegrate, 300)
+                madera += madera_por_arbol
+                info.set_score(madera)
+                jugador.say_text("" + str(madera_por_arbol) + "kg", 800, False)
+                talado = True
+        if talado == False:
+            if jugador.overlaps_with(casa):
+                abrir_menu()
+            else:
+                jugador.say_text("Busca un arbol", 800, False)
 controller.A.on_event(ControllerButtonEvent.PRESSED, on_a_pressed)
 
 def on_left_pressed():
@@ -141,7 +149,7 @@ productos = ["Gallina", "Patata(kg)", "Cabra", "Huevo", "Caballo"]
 coste = [6, 1.3333, 5, 0.25, 12]
 inventario = [0, 0, 0, 0, 0]
 info.set_score(0)
-madera_por_arbol = 0
+madera_por_arbol = 3
 scene.set_background_color(7)
 casa = sprites.create(assets.image("""
     myImage3
