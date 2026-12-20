@@ -1,26 +1,105 @@
- 
+# El conversor rural 🌲🐓
 
+Videojuego hecho con **MakeCode Arcade** (Python y bloques) para la práctica AC11 de La Salle Gracia. El jugador tala árboles para conseguir leña de pino y la intercambia por productos rurales en el mercado de Alcubilla de Avellaneda.
 
-> Abra esta pagina en [https://sebas-serra.github.io/conversor/](https://sebas-serra.github.io/conversor/)
+**Autor:** [Nombre y apellidos]
+**Juega aquí (GitHub Pages):** [enlace a la release]
+**Repositorio:** [enlace al repositorio]
 
-## Usar como extensión
+---
 
-Este repositorio puede ser añadido como una **extensión** en MakeCode.
+## Cómo se juega
 
-* abra [https://arcade.makecode.com/](https://arcade.makecode.com/)
-* haga clic en **New Project**
-* haga clic en **Extensiones** en el menú del engranaje
-* buscar **https://github.com/sebas-serra/conversor** e importar
+| Control | Acción |
+|---|---|
+| Flechas | Mover al personaje (cambia de imagen según la dirección) |
+| **A** junto a un árbol | Talar el árbol: da 3 kg de leña |
+| **A** junto a la casa | Abrir el mercado |
+| **A** en el menú | Elegir una opción |
+| **B** en el menú | Cerrar el menú |
 
-## Edita este proyecto
+Cuando se corta el último árbol, aparece uno nuevo.
 
-Para editar este repositorio en MakeCode.
+## Tabla de conversión
 
-* abra [https://arcade.makecode.com/](https://arcade.makecode.com/)
-* haga clic en **Import** luego haga clic en **Import URL**
-* pegue **https://github.com/sebas-serra/conversor** y haga clic en importar
+| Producto | Equivalencia en leña |
+|---|---|
+| 1 gallina | 6 kg |
+| 1,5 kg de patata | 2 kg (1,33 kg por kg de patata) |
+| 1 cabra | 5 kg |
+| 12 huevos | 3 kg (0,25 kg por huevo) |
+| 1 caballo | 12 kg |
 
-#### Metadatos (utilizados para búsqueda, renderizado)
+Los resultados se redondean a **2 decimales**.
 
-* for PXT/arcade
-<script src="https://makecode.com/gh-pages-embed.js"></script><script>makeCodeRender("{{ site.makecode.home_url }}", "{{ site.github.owner_name }}/{{ site.github.repository_name }}");</script>
+## Funcionalidades
+
+- **Menú principal** con los cinco productos, el inventario, el modo y las opciones de cerrar y salir.
+- **Submenú de cantidad**, donde se escribe cuántas unidades (o kg de patata) se quieren.
+- **Tres modos**, que se alternan con la opción *Modo*:
+  - **Comprar**: leña por producto.
+  - **Vender**: producto por leña.
+  - **Cambiar**: un producto por otro (por ejemplo, 2 gallinas por 1 caballo), pasando por su equivalencia en leña. *(Repte extra: conversiones en dos direcciones.)*
+- **Inventario** con lo que ha comprado el jugador.
+- **Salir** termina el juego. *Cerrar* solo cierra el menú.
+
+## Control de errores
+
+El enunciado avisa de que habrá vecinos «graciosos», así que el programa valida lo que se escribe:
+
+- Cantidades de `0` o vacías: «Cantidad no valida».
+- Los **animales y los huevos solo se pueden intercambiar enteros**: `1.5` gallinas se rechaza. La patata, que se mide en kg, sí admite decimales.
+- Madera insuficiente: «Te falta madera», con los kg que hacen falta.
+- Vender o cambiar más de lo que se tiene: «No tienes tantos».
+- Cambiar un producto por sí mismo o por un número que no existe: «Producto no valido».
+- Cambios que darían un animal o un huevo a medias: «Cambio no posible».
+
+## Estructura del código
+
+El código está organizado en funciones en `snake_case`, con parámetros y valores de retorno, y cada una lleva su comentario.
+
+| Función | Qué hace |
+|---|---|
+| `redondear(valor)` | Redondea a 2 decimales |
+| `calcular_coste(indice, cantidad)` | Devuelve los kg de leña de una cantidad de un producto |
+| `es_cantidad_valida(indice, cantidad)` | Valida la cantidad según el producto |
+| `texto_producto(indice)` | Texto del producto y su equivalencia, para el menú |
+| `lista_productos()` | Lista numerada para elegir el producto de destino |
+| `abrir_menu()` | Construye y abre el menú del mercado |
+| `cerrar_menu()` | Cierra el menú y devuelve el control al jugador |
+| `cambiar_modo()` | Pasa de comprar a vender, a cambiar y vuelta |
+| `operar(indice)` | Pide la cantidad, valida y llama a la operación del modo |
+| `comprar(indice, cantidad)` | Cambia leña por producto |
+| `vender(indice, cantidad)` | Cambia producto por leña |
+| `cambiar(origen, cantidad)` | Cambia un producto por otro |
+| `mostrar_inventario()` | Muestra lo que tiene el jugador |
+| `salir_juego()` | Termina el juego |
+| `crear_arbol()` | Crea un árbol en un punto aleatorio de la pantalla |
+| `talar_arbol()` | Tala el árbol que toca el jugador |
+
+## Capturas de pantalla
+
+> Sustituye cada ruta por la de tu captura (por ejemplo, subidas a una carpeta `img/` del repositorio).
+
+### Mundo y tala de árboles
+![Mundo del juego](img/01-mundo.png)
+![Talar un árbol](img/02-talar.png)
+
+### Menú del mercado
+![Menú principal](img/03-menu.png)
+
+### Compra y errores
+![Compra correcta](img/04-compra.png)
+![Cantidad no válida](img/05-error-cantidad.png)
+![Falta madera](img/06-falta-madera.png)
+
+### Vender y cambiar
+![Venta](img/07-venta.png)
+![Cambio de producto](img/08-cambio.png)
+
+### Inventario
+![Inventario](img/09-inventario.png)
+
+## Release
+
+La versión final está publicada como *release* en GitHub Pages: [enlace].
