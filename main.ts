@@ -1,4 +1,4 @@
-//  ===== EL CONVERSOR RURAL (v4): comprar y vender, validación y código modular =====
+//  ===== EL CONVERSOR RURAL (v5): comprar, vender, cambiar y salir =====
 namespace SpriteKind {
     export const arbol = SpriteKind.create()
     export const mercado = SpriteKind.create()
@@ -24,7 +24,7 @@ controller.down.onEvent(ControllerButtonEvent.Pressed, function on_down_pressed(
         myImage4
         `)
 })
-//  ---------- FUNCIONES DE CÁLCULO Y VALIDACIÓN ----------
+//  ---------- CÁLCULO Y VALIDACIÓN ----------
 //  Redondea un número a 2 decimales
 function redondear(valor: number): number {
     return Math.round(valor * 100) / 100
@@ -49,13 +49,23 @@ function es_cantidad_valida(indice: number, cantidad: number): boolean {
     return true
 }
 
-//  Devuelve "comprar" o "vender" según el modo actual
+//  Devuelve el modo actual en texto: comprar, vender o cambiar
 function verbo_modo(): string {
-    if (modo_venta) {
-        return "vender"
+    return modos[modo]
+}
+
+//  Texto de un producto con su equivalencia en kg de madera
+function texto_producto(indice: number): string {
+    return productos[indice] + " - " + ("" + calcular_coste(indice, 1)) + " kg"
+}
+
+//  Lista numerada de productos, para elegir el destino de un cambio
+function lista_productos(): string {
+    let texto = "Recibir: "
+    for (let i = 0; i < productos.length; i++) {
+        texto = texto + ("" + (i + 1)) + "." + productos[i] + " "
     }
-    
-    return "comprar"
+    return texto
 }
 
 //  ---------- MENÚ DEL MERCADO ----------
@@ -71,24 +81,21 @@ function abrir_menu() {
         return !controller.A.isPressed()
     })
     pause(150)
-    //  Un elemento por producto, con su equivalencia en kg de madera
-    items = [miniMenu.createMenuItem(productos[0] + " - " + ("" + calcular_coste(0, 1)) + " kg")]
+    //  Un elemento por producto y después las opciones del menú
+    items = [miniMenu.createMenuItem(texto_producto(0))]
     let index = 0
     while (index <= productos.length - 2) {
-        items.push(miniMenu.createMenuItem(productos[index + 1] + " - " + ("" + calcular_coste(index + 1, 1)) + " kg"))
+        items.push(miniMenu.createMenuItem(texto_producto(index + 1)))
         index += 1
     }
     items.push(miniMenu.createMenuItem("Ver inventario"))
-    if (modo_venta) {
-        items.push(miniMenu.createMenuItem("Cambiar a Comprar"))
-    } else {
-        items.push(miniMenu.createMenuItem("Cambiar a Vender"))
-    }
-    
+    items.push(miniMenu.createMenuItem("Modo: " + verbo_modo()))
     items.push(miniMenu.createMenuItem("Cerrar"))
+    items.push(miniMenu.createMenuItem("Salir"))
     menu_mercado = miniMenu.createMenuFromArray(items)
     tiempo_apertura = game.runtime()
-    miniMenu.setTitle(menu_mercado, verbo_modo() + " - Madera: " + ("" + madera) + " kg")
+    let titulo = verbo_modo() + " - Madera: " + ("" + madera) + " kg"
+    miniMenu.setTitle(menu_mercado, titulo)
     miniMenu.onButtonPressed(menu_mercado, miniMenu.Button.A, function on_button_pressed_a(selection: string, selectedIndex: number) {
         //  Ignora pulsaciones de A durante los primeros 400 ms
         if (game.runtime() - tiempo_apertura >= 400) {
@@ -98,8 +105,10 @@ function abrir_menu() {
                 mostrar_inventario()
             } else if (selectedIndex == productos.length + 1) {
                 cambiar_modo()
-            } else {
+            } else if (selectedIndex == productos.length + 2) {
                 cerrar_menu()
+            } else {
+                salir_juego()
             }
             
         }
@@ -119,21 +128,31 @@ function cerrar_menu() {
     menu_abierto = false
 }
 
-//  Alterna entre comprar y vender, y vuelve a abrir el menú
+//  Termina el juego
+function salir_juego() {
+    sprites.destroyAllSpritesOfKind(SpriteKind.MiniMenu)
+    game.over(true)
+}
+
+//  Pasa al siguiente modo (comprar, vender, cambiar) y reabre el menú
 function cambiar_modo() {
     
-    modo_venta = !modo_venta
+    modo = (modo + 1) % modos.length
     abrir_menu()
 }
 
-//  Pide la cantidad, la valida y llama a comprar o vender según el modo
+//  Pide la cantidad, la valida y llama a la operación del modo actual
 function operar(indice: number) {
     sprites.destroyAllSpritesOfKind(SpriteKind.MiniMenu)
-    let cantidad = game.askForNumber("Cantidad de " + productos[indice] + " a " + verbo_modo() + "?", 4)
+    let mensaje = "Cantidad de " + productos[indice]
+    mensaje = mensaje + " a " + verbo_modo() + "?"
+    let cantidad = game.askForNumber(mensaje, 4)
     if (!es_cantidad_valida(indice, cantidad)) {
         game.splash("Cantidad no valida", "Enteros (patata: decimales)")
-    } else if (modo_venta) {
+    } else if (modo == modo_vender) {
         vender(indice, cantidad)
+    } else if (modo == modo_cambiar) {
+        cambiar(indice, cantidad)
     } else {
         comprar(indice, cantidad)
     }
@@ -143,6 +162,7 @@ function operar(indice: number) {
 
 //  Cambia madera por producto, si alcanza la madera
 function comprar(indice: number, cantidad: number) {
+    let titulo: any;
     
     let total = calcular_coste(indice, cantidad)
     if (total > madera) {
@@ -151,25 +171,60 @@ function comprar(indice: number, cantidad: number) {
         madera = redondear(madera - total)
         inventario[indice] = redondear(inventario[indice] + cantidad)
         info.setScore(madera)
-        game.splash("Comprado! -" + ("" + total) + " kg", "" + cantidad + " x " + productos[indice])
+        titulo = "Comprado! -" + ("" + total) + " kg"
+        game.splash(titulo, "" + cantidad + " x " + productos[indice])
     }
     
 }
 
 //  Cambia producto por madera, si hay suficiente en el inventario
 function vender(indice: number, cantidad: number) {
+    let detalle: any;
     let total: number;
+    let titulo: any;
     
     if (cantidad > inventario[indice]) {
-        game.splash("No tienes tantos", "Tienes " + ("" + inventario[indice]) + " x " + productos[indice])
+        detalle = "Tienes " + ("" + inventario[indice])
+        game.splash("No tienes tantos", detalle + " x " + productos[indice])
     } else {
         total = calcular_coste(indice, cantidad)
         inventario[indice] = redondear(inventario[indice] - cantidad)
         madera = redondear(madera + total)
         info.setScore(madera)
-        game.splash("Vendido! +" + ("" + total) + " kg", "" + cantidad + " x " + productos[indice])
+        titulo = "Vendido! +" + ("" + total) + " kg"
+        game.splash(titulo, "" + cantidad + " x " + productos[indice])
     }
     
+}
+
+//  Cambia un producto por otro pasando por su equivalencia en madera.
+//  Los animales y los huevos solo se pueden recibir en unidades enteras.
+function cambiar(origen: number, cantidad: number) {
+    let detalle: any;
+    if (cantidad > inventario[origen]) {
+        detalle = "Tienes " + ("" + inventario[origen])
+        game.splash("No tienes tantos", detalle + " x " + productos[origen])
+        return
+    }
+    
+    game.showLongText(lista_productos(), DialogLayout.Full)
+    let destino = game.askForNumber("Numero de producto?", 1) - 1
+    if (destino < 0 || destino >= productos.length || destino == origen) {
+        game.splash("Producto no valido", "Elige otro producto")
+        return
+    }
+    
+    let recibido = redondear(calcular_coste(origen, cantidad) / coste[destino])
+    if (!es_cantidad_valida(destino, recibido)) {
+        game.splash("Cambio no posible", "Animales enteros")
+        return
+    }
+    
+    inventario[origen] = redondear(inventario[origen] - cantidad)
+    inventario[destino] = redondear(inventario[destino] + recibido)
+    let titulo = "Cambiado! " + ("" + cantidad) + " x " + productos[origen]
+    detalle = "Recibes " + ("" + recibido) + " x " + productos[destino]
+    game.splash(titulo, detalle)
 }
 
 //  Muestra lo que tiene el jugador y vuelve al menú
@@ -178,7 +233,8 @@ function mostrar_inventario() {
     let texto = "INVENTARIO: "
     let index2 = 0
     while (index2 <= productos.length - 1) {
-        texto = texto + productos[index2] + ": " + ("" + inventario[index2]) + ", "
+        texto = texto + productos[index2] + ": "
+        texto = texto + ("" + inventario[index2]) + ", "
         index2 += 1
     }
     game.showLongText(texto, DialogLayout.Center)
@@ -195,22 +251,28 @@ function crear_arbol() {
     arbol.setStayInScreen(true)
 }
 
+//  Tala el árbol que toca el jugador. Devuelve True si había alguno
+function talar_arbol(): boolean {
+    let texto: any;
+    
+    for (let value of sprites.allOfKind(SpriteKind.arbol)) {
+        if (jugador.overlapsWith(value)) {
+            sprites.destroy(value, effects.disintegrate, 300)
+            madera += madera_por_arbol
+            info.setScore(madera)
+            texto = "+" + ("" + madera_por_arbol) + " kg"
+            jugador.sayText(texto, 800, false)
+            return true
+        }
+        
+    }
+    return false
+}
+
 //  Botón A en el mundo: tala un árbol o abre el mercado
 controller.A.onEvent(ControllerButtonEvent.Pressed, function on_a_pressed() {
-    
     if (!menu_abierto) {
-        talado = false
-        for (let value of sprites.allOfKind(SpriteKind.arbol)) {
-            if (jugador.overlapsWith(value) && talado == false) {
-                sprites.destroy(value, effects.disintegrate, 300)
-                madera += madera_por_arbol
-                info.setScore(madera)
-                jugador.sayText("+" + ("" + madera_por_arbol) + " kg", 800, false)
-                talado = true
-            }
-            
-        }
-        if (talado == false) {
+        if (!talar_arbol()) {
             if (jugador.overlapsWith(casa)) {
                 abrir_menu()
             } else {
@@ -230,7 +292,6 @@ game.onUpdateInterval(500, function on_update_interval() {
     
 })
 //  ---------- VARIABLES Y ARRANQUE ----------
-let talado = false
 let tiempo_apertura = 0
 let menu_mercado : Sprite = null
 let items : miniMenu.MenuItem[] = []
@@ -239,7 +300,11 @@ let casa : Sprite = null
 let productos : string[] = []
 let coste : number[] = []
 let inventario : number[] = []
-let modo_venta = false
+let modos : string[] = []
+let modo_comprar = 0
+let modo_vender = 1
+let modo_cambiar = 2
+let modo = 0
 let menu_abierto = false
 let madera = 0
 let madera_por_arbol = 3
@@ -247,6 +312,7 @@ let indice_patata = 1
 productos = ["Gallina", "Patata(kg)", "Cabra", "Huevo", "Caballo"]
 coste = [6, 1.3333, 5, 0.25, 12]
 inventario = [0, 0, 0, 0, 0]
+modos = ["comprar", "vender", "cambiar"]
 info.setScore(0)
 scene.setBackgroundColor(7)
 casa = sprites.create(assets.image`

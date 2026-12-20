@@ -1,4 +1,4 @@
-# ===== EL CONVERSOR RURAL (v4): comprar y vender, validación y código modular =====
+# ===== EL CONVERSOR RURAL (v5): comprar, vender, cambiar y salir =====
 
 @namespace
 class SpriteKind:
@@ -30,7 +30,7 @@ def on_down_pressed():
 controller.down.on_event(ControllerButtonEvent.PRESSED, on_down_pressed)
 
 
-# ---------- FUNCIONES DE CÁLCULO Y VALIDACIÓN ----------
+# ---------- CÁLCULO Y VALIDACIÓN ----------
 
 # Redondea un número a 2 decimales
 def redondear(valor: number):
@@ -52,11 +52,22 @@ def es_cantidad_valida(indice: number, cantidad: number):
     return True
 
 
-# Devuelve "comprar" o "vender" según el modo actual
+# Devuelve el modo actual en texto: comprar, vender o cambiar
 def verbo_modo():
-    if modo_venta:
-        return "vender"
-    return "comprar"
+    return modos[modo]
+
+
+# Texto de un producto con su equivalencia en kg de madera
+def texto_producto(indice: number):
+    return productos[indice] + " - " + str(calcular_coste(indice, 1)) + " kg"
+
+
+# Lista numerada de productos, para elegir el destino de un cambio
+def lista_productos():
+    texto = "Recibir: "
+    for i in range(len(productos)):
+        texto = texto + str(i + 1) + "." + productos[i] + " "
+    return texto
 
 
 # ---------- MENÚ DEL MERCADO ----------
@@ -73,21 +84,20 @@ def abrir_menu():
         return not (controller.A.is_pressed())
     pause_until(on_pause_until)
     pause(150)
-    # Un elemento por producto, con su equivalencia en kg de madera
-    items = [miniMenu.create_menu_item(productos[0] + " - " + str(calcular_coste(0, 1)) + " kg")]
+    # Un elemento por producto y después las opciones del menú
+    items = [miniMenu.create_menu_item(texto_producto(0))]
     index = 0
     while index <= len(productos) - 2:
-        items.append(miniMenu.create_menu_item(productos[index + 1] + " - " + str(calcular_coste(index + 1, 1)) + " kg"))
+        items.append(miniMenu.create_menu_item(texto_producto(index + 1)))
         index += 1
     items.append(miniMenu.create_menu_item("Ver inventario"))
-    if modo_venta:
-        items.append(miniMenu.create_menu_item("Cambiar a Comprar"))
-    else:
-        items.append(miniMenu.create_menu_item("Cambiar a Vender"))
+    items.append(miniMenu.create_menu_item("Modo: " + verbo_modo()))
     items.append(miniMenu.create_menu_item("Cerrar"))
+    items.append(miniMenu.create_menu_item("Salir"))
     menu_mercado = miniMenu.create_menu_from_array(items)
     tiempo_apertura = game.runtime()
-    miniMenu.set_title(menu_mercado, verbo_modo() + " - Madera: " + str(madera) + " kg")
+    titulo = verbo_modo() + " - Madera: " + str(madera) + " kg"
+    miniMenu.set_title(menu_mercado, titulo)
 
     def on_button_pressed_a(selection, selectedIndex):
         # Ignora pulsaciones de A durante los primeros 400 ms
@@ -98,13 +108,17 @@ def abrir_menu():
                 mostrar_inventario()
             elif selectedIndex == len(productos) + 1:
                 cambiar_modo()
-            else:
+            elif selectedIndex == len(productos) + 2:
                 cerrar_menu()
-    miniMenu.on_button_pressed(menu_mercado, miniMenu.Button.A, on_button_pressed_a)
+            else:
+                salir_juego()
+    miniMenu.on_button_pressed(menu_mercado, miniMenu.Button.A,
+        on_button_pressed_a)
 
     def on_button_pressed_b(selection2, selectedIndex2):
         cerrar_menu()
-    miniMenu.on_button_pressed(menu_mercado, miniMenu.Button.B, on_button_pressed_b)
+    miniMenu.on_button_pressed(menu_mercado, miniMenu.Button.B,
+        on_button_pressed_b)
 
 
 # Cierra el menú y devuelve el control al jugador
@@ -116,21 +130,31 @@ def cerrar_menu():
     menu_abierto = False
 
 
-# Alterna entre comprar y vender, y vuelve a abrir el menú
+# Termina el juego
+def salir_juego():
+    sprites.destroy_all_sprites_of_kind(SpriteKind.mini_menu)
+    game.over(True)
+
+
+# Pasa al siguiente modo (comprar, vender, cambiar) y reabre el menú
 def cambiar_modo():
-    global modo_venta
-    modo_venta = not (modo_venta)
+    global modo
+    modo = (modo + 1) % len(modos)
     abrir_menu()
 
 
-# Pide la cantidad, la valida y llama a comprar o vender según el modo
+# Pide la cantidad, la valida y llama a la operación del modo actual
 def operar(indice: number):
     sprites.destroy_all_sprites_of_kind(SpriteKind.mini_menu)
-    cantidad = game.ask_for_number("Cantidad de " + productos[indice] + " a " + verbo_modo() + "?", 4)
+    mensaje = "Cantidad de " + productos[indice]
+    mensaje = mensaje + " a " + verbo_modo() + "?"
+    cantidad = game.ask_for_number(mensaje, 4)
     if not (es_cantidad_valida(indice, cantidad)):
         game.splash("Cantidad no valida", "Enteros (patata: decimales)")
-    elif modo_venta:
+    elif modo == modo_vender:
         vender(indice, cantidad)
+    elif modo == modo_cambiar:
+        cambiar(indice, cantidad)
     else:
         comprar(indice, cantidad)
     abrir_menu()
@@ -146,20 +170,46 @@ def comprar(indice: number, cantidad: number):
         madera = redondear(madera - total)
         inventario[indice] = redondear(inventario[indice] + cantidad)
         info.set_score(madera)
-        game.splash("Comprado! -" + str(total) + " kg", str(cantidad) + " x " + productos[indice])
+        titulo = "Comprado! -" + str(total) + " kg"
+        game.splash(titulo, str(cantidad) + " x " + productos[indice])
 
 
 # Cambia producto por madera, si hay suficiente en el inventario
 def vender(indice: number, cantidad: number):
     global madera
     if cantidad > inventario[indice]:
-        game.splash("No tienes tantos", "Tienes " + str(inventario[indice]) + " x " + productos[indice])
+        detalle = "Tienes " + str(inventario[indice])
+        game.splash("No tienes tantos", detalle + " x " + productos[indice])
     else:
         total = calcular_coste(indice, cantidad)
         inventario[indice] = redondear(inventario[indice] - cantidad)
         madera = redondear(madera + total)
         info.set_score(madera)
-        game.splash("Vendido! +" + str(total) + " kg", str(cantidad) + " x " + productos[indice])
+        titulo = "Vendido! +" + str(total) + " kg"
+        game.splash(titulo, str(cantidad) + " x " + productos[indice])
+
+
+# Cambia un producto por otro pasando por su equivalencia en madera.
+# Los animales y los huevos solo se pueden recibir en unidades enteras.
+def cambiar(origen: number, cantidad: number):
+    if cantidad > inventario[origen]:
+        detalle = "Tienes " + str(inventario[origen])
+        game.splash("No tienes tantos", detalle + " x " + productos[origen])
+        return
+    game.show_long_text(lista_productos(), DialogLayout.FULL)
+    destino = game.ask_for_number("Numero de producto?", 1) - 1
+    if destino < 0 or destino >= len(productos) or destino == origen:
+        game.splash("Producto no valido", "Elige otro producto")
+        return
+    recibido = redondear(calcular_coste(origen, cantidad) / coste[destino])
+    if not (es_cantidad_valida(destino, recibido)):
+        game.splash("Cambio no posible", "Animales enteros")
+        return
+    inventario[origen] = redondear(inventario[origen] - cantidad)
+    inventario[destino] = redondear(inventario[destino] + recibido)
+    titulo = "Cambiado! " + str(cantidad) + " x " + productos[origen]
+    detalle = "Recibes " + str(recibido) + " x " + productos[destino]
+    game.splash(titulo, detalle)
 
 
 # Muestra lo que tiene el jugador y vuelve al menú
@@ -168,7 +218,8 @@ def mostrar_inventario():
     texto = "INVENTARIO: "
     index2 = 0
     while index2 <= len(productos) - 1:
-        texto = texto + productos[index2] + ": " + str(inventario[index2]) + ", "
+        texto = texto + productos[index2] + ": "
+        texto = texto + str(inventario[index2]) + ", "
         index2 += 1
     game.show_long_text(texto, DialogLayout.CENTER)
     abrir_menu()
@@ -185,19 +236,24 @@ def crear_arbol():
     arbol.set_stay_in_screen(True)
 
 
+# Tala el árbol que toca el jugador. Devuelve True si había alguno
+def talar_arbol():
+    global madera
+    for value in sprites.all_of_kind(SpriteKind.arbol):
+        if jugador.overlaps_with(value):
+            sprites.destroy(value, effects.disintegrate, 300)
+            madera += madera_por_arbol
+            info.set_score(madera)
+            texto = "+" + str(madera_por_arbol) + " kg"
+            jugador.say_text(texto, 800, False)
+            return True
+    return False
+
+
 # Botón A en el mundo: tala un árbol o abre el mercado
 def on_a_pressed():
-    global talado, madera
     if not (menu_abierto):
-        talado = False
-        for value in sprites.all_of_kind(SpriteKind.arbol):
-            if jugador.overlaps_with(value) and talado == False:
-                sprites.destroy(value, effects.disintegrate, 300)
-                madera += madera_por_arbol
-                info.set_score(madera)
-                jugador.say_text("+" + str(madera_por_arbol) + " kg", 800, False)
-                talado = True
-        if talado == False:
+        if not (talar_arbol()):
             if jugador.overlaps_with(casa):
                 abrir_menu()
             else:
@@ -213,7 +269,6 @@ game.on_update_interval(500, on_update_interval)
 
 
 # ---------- VARIABLES Y ARRANQUE ----------
-talado = False
 tiempo_apertura = 0
 menu_mercado: Sprite = None
 items: List[miniMenu.MenuItem] = []
@@ -222,7 +277,11 @@ casa: Sprite = None
 productos: List[str] = []
 coste: List[number] = []
 inventario: List[number] = []
-modo_venta = False
+modos: List[str] = []
+modo_comprar = 0
+modo_vender = 1
+modo_cambiar = 2
+modo = 0
 menu_abierto = False
 madera = 0
 madera_por_arbol = 3
@@ -230,6 +289,7 @@ indice_patata = 1
 productos = ["Gallina", "Patata(kg)", "Cabra", "Huevo", "Caballo"]
 coste = [6, 1.3333, 5, 0.25, 12]
 inventario = [0, 0, 0, 0, 0]
+modos = ["comprar", "vender", "cambiar"]
 info.set_score(0)
 scene.set_background_color(7)
 casa = sprites.create(assets.image("""
