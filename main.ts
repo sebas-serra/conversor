@@ -10,8 +10,6 @@ function abrir_menu () {
     menu_abierto = true
     controller.moveSprite(jugador, 0, 0)
     pause(150)
-    pauseUntil(() => !(controller.A.isPressed()))
-    pause(150)
     items = [miniMenu.createMenuItem("" + productos[0] + " - " + ("" + Math.round(coste[0]) * 100 / 100) + "kg")]
     index = 0
     while (index <= productos.length - 2) {
@@ -21,7 +19,7 @@ function abrir_menu () {
     items.push(miniMenu.createMenuItem("Ver inventario"))
     items.push(miniMenu.createMenuItem("Cerrar"))
     menu_mercado = miniMenu.createMenuFromArray(items)
-    miniMenu.setTitle(menu_mercado, "Madera: " + madera + " kg")
+    miniMenu.setTitle(menu_mercado, "Madera: " + ("" + madera) + " kg")
     miniMenu.onButtonPressed(menu_mercado, miniMenu.Button.A, function (selection, selectedIndex) {
         if (selectedIndex < 5) {
             comprar(selectedIndex)
@@ -54,21 +52,21 @@ function crear_arbol () {
 controller.A.onEvent(ControllerButtonEvent.Pressed, function () {
     if (!(menu_abierto)) {
         talado = false
-    }
-    for (let value of sprites.allOfKind(SpriteKind.arbol)) {
-        if (jugador.overlapsWith(value) && talado == false) {
-            sprites.destroy(value, effects.disintegrate, 300)
-            info.setScore(madera)
-            madera += madera_por_arbol
-            jugador.sayText("" + madera_por_arbol + "kg", 800, false)
-            talado = true
+        for (let value of sprites.allOfKind(SpriteKind.arbol)) {
+            if (jugador.overlapsWith(value) && talado == false) {
+                sprites.destroy(value, effects.disintegrate, 300)
+                madera += madera_por_arbol
+                info.setScore(madera)
+                jugador.sayText("" + madera_por_arbol + "kg", 800, false)
+                talado = true
+            }
         }
-    }
-    if (talado == false) {
-        if (jugador.overlapsWith(casa)) {
-            abrir_menu()
-        } else {
-            jugador.sayText("Busca un arbol", 800, false)
+        if (talado == false) {
+            if (jugador.overlapsWith(casa)) {
+                abrir_menu()
+            } else {
+                jugador.sayText("Busca un arbol", 800, false)
+            }
         }
     }
 })
@@ -148,7 +146,7 @@ inventario = [
 0
 ]
 info.setScore(0)
-madera_por_arbol = 0
+madera_por_arbol = 3
 scene.setBackgroundColor(7)
 casa = sprites.create(assets.image`myImage3`, SpriteKind.mercado)
 jugador = sprites.create(assets.image`myImage4`, SpriteKind.Player)
