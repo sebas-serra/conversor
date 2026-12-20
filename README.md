@@ -2,9 +2,9 @@
 
 Videojuego hecho con **MakeCode Arcade** (Python y bloques) para la práctica AC11 de La Salle Gracia. El jugador tala árboles para conseguir leña de pino y la intercambia por productos rurales en el mercado de Alcubilla de Avellaneda.
 
-**Autor:** [Nombre y apellidos]
-**Juega aquí (GitHub Pages):** [enlace a la release]
-**Repositorio:** [enlace al repositorio]
+**Autor:** Sebastian Serrano
+
+**Juega aquí:** [[juego]](https://arcade.makecode.com/S90638-21757-70252-59871)
 
 ---
 
@@ -79,27 +79,33 @@ El código está organizado en funciones en `snake_case`, con parámetros y valo
 
 ## Capturas de pantalla
 
-> Sustituye cada ruta por la de tu captura (por ejemplo, subidas a una carpeta `img/` del repositorio).
 
 ### Mundo y tala de árboles
-![Mundo del juego](img/01-mundo.png)
-![Talar un árbol](img/02-talar.png)
+Mundo del juego
+<img width="997" height="755" alt="image" src="https://github.com/user-attachments/assets/3628c223-4f9c-418d-9de9-0c6668ca466c" />
+
+Talar un árbol
+<img width="402" height="490" alt="image" src="https://github.com/user-attachments/assets/17d14b8c-264a-47f1-9358-c676e3294d4e" />
+
 
 ### Menú del mercado
-![Menú principal](img/03-menu.png)
+Menú principal
+<img width="826" height="701" alt="image" src="https://github.com/user-attachments/assets/94e61eaf-8266-4f30-82d1-0bc1be0c506f" />
 
 ### Compra y errores
-![Compra correcta](img/04-compra.png)
-![Cantidad no válida](img/05-error-cantidad.png)
-![Falta madera](img/06-falta-madera.png)
+Compra correcta
+<img width="1000" height="741" alt="image" src="https://github.com/user-attachments/assets/d5638e1e-db1a-4591-bc62-6042ced37df7" />
+
+Cantidad no válida
+<img width="995" height="750" alt="image" src="https://github.com/user-attachments/assets/a18c3f2b-79e5-4bdf-9be3-7ee088988ae3" />
+
+Falta madera
+<img width="997" height="747" alt="image" src="https://github.com/user-attachments/assets/6045308d-4dd5-49cc-b7b8-856358834d70" />
 
 ### Vender y cambiar
-![Venta](img/07-venta.png)
-![Cambio de producto](img/08-cambio.png)
+Venta
+<img width="982" height="742" alt="image" src="https://github.com/user-attachments/assets/c0c0744c-3b90-4ecc-bd48-64e26e3cf29f" />
 
-### Inventario
-![Inventario](img/09-inventario.png)
+Cambio de producto
+<img width="1007" height="743" alt="image" src="https://github.com/user-attachments/assets/9bb241b8-8abd-46c3-bcf5-d1d1690766d9" />
 
-## Release
-
-La versión final está publicada como *release* en GitHub Pages: [enlace].
